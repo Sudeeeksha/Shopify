@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopify Insights Fetcher</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            padding: 40px;
+        }
+        
+        .form-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        input[type="url"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="url"]:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(52, 152, 219, 0.3);
+        }
+        
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .results-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 10px;
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .results-section.show {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .brand-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        
+        .brand-name {
+            font-size: 1.8em;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+        
+        .brand-url {
+            color: #3498db;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        
+        .brand-url:hover {
+            text-decoration: underline;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-item {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: 700;
+            color: #3498db;
+        }
+        
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+        
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .success {
+            background: #27ae60;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #ecf0f1;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+        
+        .tab.active {
+            background: #3498db;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .product-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .product-name {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+        
+        .product-price {
+            color: #27ae60;
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+        
+        .api-links {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .api-links h3 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+        
+        .api-links a {
+            display: inline-block;
+            margin: 5px 10px 5px 0;
+            padding: 8px 15px;
+            background: #3498db;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+        
+        .api-links a:hover {
+            background: #2980b9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛍️ Shopify Insights Fetcher</h1>
+            <p>Extract comprehensive insights from any Shopify store</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="form-section">
+                <h2>Add New Store</h2>
+                <form id="brandForm">
+                    <div class="form-group">
+                        <label for="websiteUrl">Shopify Store URL:</label>
+                        <input 
+                            type="url" 
+                            id="websiteUrl" 
+                            placeholder="https://example.myshopify.com" 
+                            required
+                        >
+                    </div>
+                    <button type="submit" class="btn" id="submitBtn">
+                        🔍 Analyze Store
+                    </button>
+                </form>
+            </div>
+            
+            <div class="api-links">
+                <h3>🔗 API Documentation</h3>
+                <a href="http://localhost:8000/docs" target="_blank">📚 Swagger UI</a>
+                <a href="http://localhost:8000/redoc" target="_blank">📖 ReDoc</a>
+                <a href="http://localhost:8000/health" target="_blank">❤️ Health Check</a>
+                <a href="http://localhost:8000/api/v1/brands/" target="_blank">📊 All Brands</a>
+            </div>
+            
+            <div id="results" class="results-section">
+                <div id="loading" class="loading" style="display: none;">
+                    Analyzing store and extracting insights...
+                </div>
+                
+                <div id="brandDetails" style="display: none;">
+                    <!-- Brand details will be inserted here -->
+                </div>
+                
+                <div id="dataViewer" style="display: none;">
+                    <div class="tabs">
+                        <button class="tab active" onclick="showTab('overview')">Overview</button>
+                        <button class="tab" onclick="showTab('products')">Products</button>
+                        <button class="tab" onclick="showTab('faqs')">FAQs</button>
+                    </div>
+                    
+                    <div id="overview" class="tab-content active">
+                        <!-- Overview content -->
+                    </div>
+                    
+                    <div id="products" class="tab-content">
+                        <!-- Products content -->
+                    </div>
+                    
+                    <div id="faqs" class="tab-content">
+                        <!-- FAQs content -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api/v1';
+        
+        document.getElementById('brandForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const websiteUrl = document.getElementById('websiteUrl').value;
+            const submitBtn = document.getElementById('submitBtn');
+            const results = document.getElementById('results');
+            const loading = document.getElementById('loading');
+            
+            // Show loading
+            results.classList.add('show');
+            loading.style.display = 'block';
+            submitBtn.disabled = true;
+            submitBtn.textContent = '🔄 Analyzing...';
+            
+            try {
+                // Create brand
+                const response = await fetch(`${API_BASE}/brands/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ website_url: websiteUrl }),
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const brand = await response.json();
+                
+                // Fetch additional data
+                const [productsRes, faqsRes] = await Promise.all([
+                    fetch(`${API_BASE}/brands/${brand.id}/products`),
+                    fetch(`${API_BASE}/brands/${brand.id}/faqs`)
+                ]);
+                
+                const products = await productsRes.json();
+                const faqs = await faqsRes.json();
+                
+                // Hide loading
+                loading.style.display = 'none';
+                
+                // Display results
+                displayBrandResults(brand, products, faqs);
+                
+                // Show success message
+                showMessage('✅ Store analyzed successfully!', 'success');
+                
+            } catch (error) {
+                loading.style.display = 'none';
+                showMessage(`❌ Error: ${error.message}`, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🔍 Analyze Store';
+            }
+        });
+        
+        function displayBrandResults(brand, products, faqs) {
+            const brandDetails = document.getElementById('brandDetails');
+            const dataViewer = document.getElementById('dataViewer');
+            
+            // Brand overview
+            brandDetails.innerHTML = `
+                <div class="brand-card">
+                    <div class="brand-name">${brand.brand_name || 'Unknown Brand'}</div>
+                    <a href="${brand.website_url}" target="_blank" class="brand-url">${brand.website_url}</a>
+                    
+                    <div class="stats">
+                        <div class="stat-item">
+                            <div class="stat-number">${products.length}</div>
+                            <div class="stat-label">Products</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">${brand.hero_products.length}</div>
+                            <div class="stat-label">Hero Products</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">${faqs.length}</div>
+                            <div class="stat-label">FAQs</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">${Object.keys(brand.social_handles || {}).length}</div>
+                            <div class="stat-label">Social Links</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Overview tab
+            document.getElementById('overview').innerHTML = `
+                <h3>📊 Brand Information</h3>
+                <p><strong>Contact Email:</strong> ${brand.contact_email || 'Not found'}</p>
+                <p><strong>Contact Phone:</strong> ${brand.contact_phone || 'Not found'}</p>
+                <p><strong>About:</strong></p>
+                <p style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin-top: 10px;">
+                    ${brand.about_text ? brand.about_text.substring(0, 500) + '...' : 'No about information found'}
+                </p>
+                
+                <h3 style="margin-top: 25px;">🔗 Social Media</h3>
+                <div style="margin-top: 10px;">
+                    ${Object.entries(brand.social_handles || {}).map(([platform, url]) => 
+                        `<a href="${url}" target="_blank" style="margin-right: 10px; color: #3498db;">${platform.charAt(0).toUpperCase() + platform.slice(1)}</a>`
+                    ).join('') || 'No social media links found'}
+                </div>
+            `;
+            
+            // Products tab
+            document.getElementById('products').innerHTML = `
+                <h3>🛍️ Products (${products.length})</h3>
+                <div class="product-grid">
+                    ${products.map(product => `
+                        <div class="product-card">
+                            <div class="product-name">${product.name}</div>
+                            <div class="product-price">${product.price}</div>
+                            <div style="margin-top: 8px; font-size: 0.9em; color: #666;">
+                                ${product.availability}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            // FAQs tab
+            document.getElementById('faqs').innerHTML = `
+                <h3>❓ FAQs (${faqs.length})</h3>
+                ${faqs.length > 0 ? faqs.map(faq => `
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+                        <strong>Q: ${faq.question}</strong>
+                        <p style="margin-top: 8px;">A: ${faq.answer}</p>
+                    </div>
+                `).join('') : '<p>No FAQs found for this store.</p>'}
+            `;
+            
+            brandDetails.style.display = 'block';
+            dataViewer.style.display = 'block';
+        }
+        
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        function showMessage(message, type) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = type;
+            messageDiv.textContent = message;
+            
+            const formSection = document.querySelector('.form-section');
+            formSection.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                messageDiv.remove();
+            }, 5000);
+        }
+        
+        // Load existing brands on page load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_BASE}/brands/`);
+                const brands = await response.json();
+                
+                if (brands.length > 0) {
+                    const existingBrands = document.createElement('div');
+                    existingBrands.innerHTML = `
+                        <h3>📋 Existing Stores (${brands.length})</h3>
+                        ${brands.map(brand => `
+                            <div style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+                                <strong>${brand.brand_name || 'Unknown'}</strong>
+                                <br>
+                                <a href="${brand.website_url}" target="_blank" style="color: #3498db; font-size: 0.9em;">${brand.website_url}</a>
+                                <div style="margin-top: 5px; font-size: 0.8em; color: #666;">
+                                    ${brand.total_products} products • ${brand.total_faqs} FAQs
+                                </div>
+                            </div>
+                        `).join('')}
+                    `;
+                    
+                    document.querySelector('.main-content').appendChild(existingBrands);
+                }
+            } catch (error) {
+                console.log('No existing brands found');
+            }
+        });
+    </script>
+</body>
+</html>
